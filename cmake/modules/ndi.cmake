@@ -4,6 +4,7 @@
 # SDK/Runtime itself is never bundled or linked against -- see LICENSES.md.
 add_library(hb_ndi STATIC
   src/ndi/discovery.cpp
+  src/ndi/frame_convert.cpp
   src/ndi/source.cpp
   src/ndi/sender.cpp)
 target_include_directories(hb_ndi PUBLIC ${CMAKE_SOURCE_DIR}/src)
@@ -23,7 +24,8 @@ if(HB_BUILD_TESTS)
   add_executable(hb_ndi_tests
     tests/ndi_discovery_test.cpp
     tests/ndi_source_test.cpp
-    tests/ndi_sender_test.cpp)
+    tests/ndi_sender_test.cpp
+    tests/ndi_frame_convert_test.cpp)
   target_link_libraries(hb_ndi_tests PRIVATE hb_ndi GTest::gtest_main)
   gtest_discover_tests(hb_ndi_tests)
 endif()

@@ -61,6 +61,7 @@
 #include <limits>
 #include <mutex>
 
+#include "ndi/frame_convert.hpp"
 #include "ndi/unavailable_backend.hpp"
 
 namespace hb::ndi {
@@ -138,6 +139,9 @@ constexpr std::uint32_t kFourCcBGRX = fourCc('B', 'G', 'R', 'X');
 constexpr std::uint32_t kFourCcRGBA = fourCc('R', 'G', 'B', 'A');
 constexpr std::uint32_t kFourCcRGBX = fourCc('R', 'G', 'B', 'X');
 constexpr std::uint32_t kFourCcUYVY = fourCc('U', 'Y', 'V', 'Y');
+static_assert(kFourCcBGRA == hb::ndi::kFourCcBgra && kFourCcBGRX == hb::ndi::kFourCcBgrx &&
+              kFourCcRGBA == hb::ndi::kFourCcRgba && kFourCcRGBX == hb::ndi::kFourCcRgbx &&
+              kFourCcUYVY == hb::ndi::kFourCcUyvy, "FourCC constants must match ndi/frame_convert.hpp");
 
 // ---- exported function signatures ---------------------------------------------------------------
 // On x64 Windows there is a single calling convention, so no explicit __cdecl/__stdcall is needed
@@ -194,68 +198,10 @@ HMODULE loadNdiLibrary() {
     return LoadLibraryW(L"Processing.NDI.Lib.x64.dll");  // last resort: rely on the OS search path
 }
 
-// Converts one captured frame to top-down BGRA8. Only the FourCCs our own recv request
-// (`NDIlib_recv_color_format_BGRX_BGRA`) can plausibly hand back are implemented as a fast path;
-// anything else (and any internally-inconsistent stride/size) is rejected rather than risking an
-// out-of-bounds read -- the caller then treats this call as "nothing this time", never garbage.
+// Converts one captured frame to top-down BGRA8 (portable implementation in ndi/frame_convert.cpp, unit-tested;
+// it sizes `out` itself - this wrapper used to write through an EMPTY vector and crash on the first frame).
 bool convertToBgra(const ndi_abi::NDIlib_video_frame_v2_t& vf, std::vector<std::uint8_t>& out) {
-    const int w = vf.xres, h = vf.yres;
-    if (w <= 0 || h <= 0 || !vf.p_data) return false;
-    const std::uint8_t* src = vf.p_data;
-    auto clampByte = [](int v) { return static_cast<std::uint8_t>(std::clamp(v, 0, 255)); };
-
-    if (vf.FourCC == ndi_abi::kFourCcBGRA || vf.FourCC == ndi_abi::kFourCcBGRX) {
-        const int stride = vf.line_stride_or_data_size_in_bytes > 0 ? vf.line_stride_or_data_size_in_bytes : w * 4;
-        if (stride < w * 4) return false;
-        for (int y = 0; y < h; ++y) {
-            const std::uint8_t* srow = src + static_cast<std::size_t>(y) * static_cast<std::size_t>(stride);
-            std::uint8_t* drow = out.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(w) * 4;
-            std::memcpy(drow, srow, static_cast<std::size_t>(w) * 4);
-            if (vf.FourCC == ndi_abi::kFourCcBGRX)
-                for (int x = 0; x < w; ++x) drow[x * 4 + 3] = 255;
-        }
-        return true;
-    }
-    if (vf.FourCC == ndi_abi::kFourCcRGBA || vf.FourCC == ndi_abi::kFourCcRGBX) {
-        const int stride = vf.line_stride_or_data_size_in_bytes > 0 ? vf.line_stride_or_data_size_in_bytes : w * 4;
-        if (stride < w * 4) return false;
-        for (int y = 0; y < h; ++y) {
-            const std::uint8_t* srow = src + static_cast<std::size_t>(y) * static_cast<std::size_t>(stride);
-            std::uint8_t* drow = out.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(w) * 4;
-            for (int x = 0; x < w; ++x) {
-                drow[x * 4 + 0] = srow[x * 4 + 2];
-                drow[x * 4 + 1] = srow[x * 4 + 1];
-                drow[x * 4 + 2] = srow[x * 4 + 0];
-                drow[x * 4 + 3] = (vf.FourCC == ndi_abi::kFourCcRGBX) ? std::uint8_t{255} : srow[x * 4 + 3];
-            }
-        }
-        return true;
-    }
-    if (vf.FourCC == ndi_abi::kFourCcUYVY) {  // BT.601, defensive fallback: our own request never asks for this
-        const int stride = vf.line_stride_or_data_size_in_bytes > 0 ? vf.line_stride_or_data_size_in_bytes : w * 2;
-        if (stride < w * 2) return false;
-        for (int y = 0; y < h; ++y) {
-            const std::uint8_t* srow = src + static_cast<std::size_t>(y) * static_cast<std::size_t>(stride);
-            std::uint8_t* drow = out.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(w) * 4;
-            for (int x = 0; x + 1 < w; x += 2) {
-                const int u = srow[x * 2 + 0], y0 = srow[x * 2 + 1], v = srow[x * 2 + 2], y1 = srow[x * 2 + 3];
-                for (int k = 0; k < 2; ++k) {
-                    const int yy = (k == 0 ? y0 : y1);
-                    const int c = yy - 16, d = u - 128, e = v - 128;
-                    const int r = (298 * c + 409 * e + 128) >> 8;
-                    const int g = (298 * c - 100 * d - 208 * e + 128) >> 8;
-                    const int b = (298 * c + 516 * d + 128) >> 8;
-                    std::uint8_t* dp = drow + static_cast<std::size_t>(x + k) * 4;
-                    dp[0] = clampByte(b);
-                    dp[1] = clampByte(g);
-                    dp[2] = clampByte(r);
-                    dp[3] = 255;
-                }
-            }
-        }
-        return true;
-    }
-    return false;
+    return convertVideoToBgra(vf.xres, vf.yres, vf.FourCC, vf.p_data, vf.line_stride_or_data_size_in_bytes, out);
 }
 
 class WindowsNdiBackend final : public NdiBackend {
