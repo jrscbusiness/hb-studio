@@ -71,6 +71,7 @@
       const row = document.createElement('div'); row.className = 'row';
       const mk = (txt, act, cls) => { const b = document.createElement('button'); b.className = 'btn sm' + (cls ? ' ' + cls : ''); b.textContent = txt; b.dataset.act = act; row.appendChild(b); return b; };
       mk(s.want ? 'DESCONECTAR' : 'CONECTAR', s.want ? 'disconnect' : 'connect', s.want ? 'on' : '');
+      if (pl.p === 'youtube' && !(cfg.youtube || {}).authorized) mk('ENTRAR COM GOOGLE', 'auth', 'primary');
       if (pl.p !== 'instagram') mk(chat.open[pl.p] ? 'FECHAR' : 'CONFIGURAR', 'cfg');
       card.appendChild(row);
       const f = document.createElement('div'); f.className = 'cfg';
@@ -78,9 +79,15 @@
       const note = txt => { const n = document.createElement('div'); n.className = 'dt'; n.textContent = txt; f.appendChild(n); };
       if (pl.p === 'youtube') {
         const c = cfg.youtube || {};
-        field('chat-yt-video', 'ID ou link do vídeo ao vivo', 'text', c.videoId, 'ex.: dQw4w9WgXcQ');
-        field('chat-yt-cid', 'Client ID do Google (tipo “App para computador”)', 'text', c.clientId, 'xxxx.apps.googleusercontent.com');
-        field('chat-yt-sec', 'Client secret (opcional)', 'password', '', c.hasSecret ? c.secretHint + ' (salvo)' : '');
+        field('chat-yt-video', 'ID ou link do vídeo (opcional: em branco = detecta sua live sozinho)', 'text', c.videoId, 'deixe em branco');
+        if (!c.builtin) {
+          field('chat-yt-cid', 'Client ID do Google (só na primeira vez; tipo “App para computador”)', 'text', c.clientId, 'xxxx.apps.googleusercontent.com');
+          field('chat-yt-sec', 'Client secret (opcional)', 'password', '', c.hasSecret ? c.secretHint + ' (salvo)' : '');
+          if (!c.clientId) {
+            note('Como obter (uma vez só): 1) console.cloud.google.com → criar projeto. 2) APIs e serviços → ativar “YouTube Data API v3”. 3) Tela de permissão OAuth → Externo → adicione seu e-mail como usuário de teste. 4) Credenciais → Criar → ID do cliente OAuth → tipo “App para computador”. 5) Copie o Client ID (e o secret) aqui, clique SALVAR e depois ENTRAR COM GOOGLE.');
+            note('Depois de autorizado o app lembra da conta: nas próximas lives é só clicar CONECTAR, sem preencher nada.');
+          }
+        }
         note(c.authorized ? 'Conta Google autorizada.' : 'Conta Google ainda não autorizada.');
         if (st.auth && st.auth.message) note(st.auth.message);
       } else if (pl.p === 'facebook') {
@@ -95,7 +102,7 @@
         const r2 = document.createElement('div'); r2.className = 'row';
         const add = (txt, act, cls) => { const b = document.createElement('button'); b.className = 'btn sm' + (cls ? ' ' + cls : ''); b.textContent = txt; b.dataset.act = act; r2.appendChild(b); };
         add('SALVAR', 'save', 'primary');
-        if (pl.p === 'youtube') add('AUTORIZAR', 'auth');
+        if (pl.p === 'youtube') add((cfg.youtube || {}).authorized ? 'REAUTORIZAR' : 'ENTRAR COM GOOGLE', 'auth');
         if (pl.p !== 'twitch') add('REMOVER CREDENCIAIS', 'clear');
         f.appendChild(r2);
       }
@@ -123,7 +130,12 @@
     if (act === 'connect') send('chatconnect', p);
     else if (act === 'disconnect') send('chatdisconnect', p);
     else if (act === 'cfg') { chat.open[p] = !chat.open[p]; chatRenderPlats(); }
-    else if (act === 'auth') send('chatauth', 'youtube');
+    else if (act === 'auth') {
+      const y = (chat.cfg || {}).youtube || {}, typed = v('chat-yt-cid');
+      if (!typed && !y.clientId && !y.builtin) { chat.open.youtube = true; chatRenderPlats(); return; }   // needs a Client ID first: show the guide
+      if (typed && typed !== y.clientId) send('chatsave', 'youtube', JSON.stringify({videoId: v('chat-yt-video'), clientId: typed, clientSecret: v('chat-yt-sec')}));
+      send('chatauth', 'youtube');
+    }
     else if (act === 'clear') { if (confirm('Remover as credenciais salvas de ' + p + '?')) send('chatclear', p); }
     else if (act === 'save') {
       const payload = p === 'youtube' ? {videoId: v('chat-yt-video'), clientId: v('chat-yt-cid'), clientSecret: v('chat-yt-sec')}

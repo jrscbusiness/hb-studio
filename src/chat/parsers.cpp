@@ -92,6 +92,19 @@ bool parseYouTubeActiveChatId(std::string_view json, std::string& chatId) {
     return true;
 }
 
+bool parseYouTubeBroadcastChatId(std::string_view json, std::string& chatId) {
+    chatId.clear();
+    Json root;
+    if (!parseObj(json, root)) return false;
+    const Json* items = root.get("items");
+    if (!items || !items->isArr()) return false;
+    for (const Json& it : items->a) {
+        chatId = sanitizeText(str(member(&it, "snippet"), "liveChatId"), 200);
+        if (!chatId.empty()) break;
+    }
+    return true;
+}
+
 bool parseGoogleError(std::string_view json, ApiError& out) {
     out = ApiError{};
     Json root;

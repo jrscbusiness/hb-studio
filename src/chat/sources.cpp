@@ -155,21 +155,23 @@ std::vector<ChatMessage> YouTubeSource::poll(TimePoint now) {
 
     if (chatId_.empty()) chatId_ = cfg_.liveChatId;
     if (chatId_.empty()) {
-        if (!idChars(cfg_.videoId, 32)) {
-            fail(now, "Informe o ID do vídeo da transmissão", true);
+        const bool autoDetect = cfg_.videoId.empty();   // no video id: follow the account's active broadcast
+        if (!autoDetect && !idChars(cfg_.videoId, 32)) {
+            fail(now, "ID do vídeo inválido (deixe em branco para detectar a live automaticamente)", true);
             return {};
         }
         HttpRequest req;
-        req.url = "https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=" + urlEncode(cfg_.videoId);
+        req.url = autoDetect ? "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet&broadcastStatus=active&mine=true"
+                             : "https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=" + urlEncode(cfg_.videoId);
         req.headers = auth;
         const HttpResponse r = http_.send(req);
         addQuota(kVideosCost);
         if (!r.transportOk || r.status != 200) { handleError(r); return {}; }
         std::string id;
-        if (!parseYouTubeActiveChatId(r.body, id)) { fail(now, "resposta inesperada do YouTube", false); return {}; }
+        if (!(autoDetect ? parseYouTubeBroadcastChatId(r.body, id) : parseYouTubeActiveChatId(r.body, id))) { fail(now, "resposta inesperada do YouTube", false); return {}; }
         if (id.empty()) {
             nextPollAt_ = now + Millis(20000);
-            setState(SourceState::Connecting, "Aguardando a transmissão começar (vídeo sem chat ao vivo ativo)");
+            setState(SourceState::Connecting, (autoDetect ? "Aguardando você iniciar a transmissão no YouTube…" : "Aguardando a transmissão começar (vídeo sem chat ao vivo ativo)"));
             return {};
         }
         chatId_ = id;

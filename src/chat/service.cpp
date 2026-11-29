@@ -12,6 +12,22 @@ using Json = hb::core::json::Value;
 std::string esc(const std::string& s) { return hb::core::json::escape(s); }
 
 constexpr const char* kYtSecretKey = "youtube.clientSecret";
+
+// Optional Google OAuth "Desktop app" client baked in by the maintainer (cmake -DHB_GOOGLE_CLIENT_ID=... or the
+// repo variable of the same name in CI). For an installed app these values are public by design (Google does not
+// treat a desktop client secret as confidential); with them set, end users never have to create a Google Cloud
+// project. A Client ID typed in the UI always wins over the built-in one.
+#ifndef HB_GOOGLE_CLIENT_ID
+#define HB_GOOGLE_CLIENT_ID ""
+#endif
+#ifndef HB_GOOGLE_CLIENT_SECRET
+#define HB_GOOGLE_CLIENT_SECRET ""
+#endif
+constexpr const char* kBuiltinGoogleClientId = HB_GOOGLE_CLIENT_ID;
+constexpr const char* kBuiltinGoogleClientSecret = HB_GOOGLE_CLIENT_SECRET;
+std::string effectiveClientId(const std::string& userClientId) {
+    return userClientId.empty() ? std::string(kBuiltinGoogleClientId) : userClientId;
+}
 constexpr const char* kFbTokenKey = "facebook.token";
 
 class NullHttp : public IChatHttp {
@@ -103,7 +119,8 @@ void ChatService::applySettings() {
     }
     std::string sec;
     secrets_->get(kYtSecretKey, sec);
-    tokens_.setClient(s.youtubeClientId, sec);
+    tokens_.setClient(effectiveClientId(s.youtubeClientId),
+                      (sec.empty() && s.youtubeClientId.empty()) ? std::string(kBuiltinGoogleClientSecret) : sec);
     YouTubeConfig y;
     y.videoId = s.youtubeVideoId;
     yt_.configure(y);
@@ -218,7 +235,7 @@ std::string ChatService::settingsJson() const {
     }
     std::ostringstream o;
     o << "{\"t\":\"chat_settings\",\"youtube\":{\"videoId\":\"" << esc(s.youtubeVideoId) << "\",\"clientId\":\""
-      << esc(s.youtubeClientId) << "\",\"hasSecret\":" << (secretHint(kYtSecretKey).empty() ? "false" : "true")
+      << esc(s.youtubeClientId) << "\",\"builtin\":" << (kBuiltinGoogleClientId[0] ? "true" : "false") << ",\"hasSecret\":" << (secretHint(kYtSecretKey).empty() ? "false" : "true")
       << ",\"secretHint\":\"" << esc(secretHint(kYtSecretKey)) << "\",\"authorized\":"
       << (const_cast<GoogleTokenManager&>(tokens_).hasRefreshToken() ? "true" : "false")
       << "},\"facebook\":{\"liveVideoId\":\"" << esc(s.facebookLiveVideoId) << "\",\"hasToken\":"
@@ -267,7 +284,7 @@ void ChatService::startAuth() {
         std::lock_guard lock(m_);
         s = settings_;
     }
-    if (s.youtubeClientId.empty()) {
+    if (effectiveClientId(s.youtubeClientId).empty()) {
         authRunning_ = false;
         say("Informe e salve o Client ID do Google antes de autorizar.");
         return;
@@ -287,7 +304,7 @@ void ChatService::authThreadMain() {
         { std::lock_guard lock(m_); s = settings_; }
         LoopbackServer srv;
         if (!srv.listen()) { finish("error", "Não foi possível abrir a porta local de retorno."); return; }
-        const AuthRequest ar = buildGoogleAuthRequest(s.youtubeClientId, srv.redirectUri(), deps_.random);
+        const AuthRequest ar = buildGoogleAuthRequest(effectiveClientId(s.youtubeClientId), srv.redirectUri(), deps_.random);
         if (!deps_.openUrl || !deps_.openUrl(ar.url)) {
             finish("error", "Não foi possível abrir o navegador.");
             return;

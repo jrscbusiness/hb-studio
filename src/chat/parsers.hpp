@@ -22,6 +22,8 @@ bool parseYouTubeChatPage(std::string_view json, std::int64_t receivedMs, YouTub
 
 // videos.list?part=liveStreamingDetails -> activeLiveChatId ("" when the video has none/not live).
 bool parseYouTubeActiveChatId(std::string_view json, std::string& chatId);
+// liveBroadcasts.list?mine=true response: first item with a snippet.liveChatId (empty = no live broadcast).
+bool parseYouTubeBroadcastChatId(std::string_view json, std::string& chatId);
 
 // Google API error body: {"error":{"code":403,"message":"..","errors":[{"reason":"liveChatEnded"}]}}
 struct ApiError {

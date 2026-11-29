@@ -1543,6 +1543,16 @@ const DEVICES = () => ({ t: 'devices', busy: false, list: [{ id: 'obs', name: 'O
     ok((await page.inputValue('#chat-yt-sec')) === '', 'CHAT: o campo de segredo nunca é preenchido com o valor salvo');
     await page.locator('.chatplat[data-p=youtube] [data-act=auth]').click();
     ok((await sent()).includes('chatauth|youtube'), 'CHAT: AUTORIZAR envia chatauth|youtube');
+    await hm({ t: 'chat_settings', youtube: { videoId: '', clientId: '', hasSecret: false, authorized: false, builtin: false }, twitch: { channel: 'meucanal' }, facebook: {}, persist: false, net: true });
+    ok(await page.locator('.chatplat[data-p=youtube] .row > [data-act=auth]').first().isVisible(), 'CHAT: ENTRAR COM GOOGLE visível no cartão sem autorização');
+    const cnt = async () => (await sent()).filter(m => m === 'chatauth|youtube').length, before = await cnt();
+    await page.locator('.chatplat[data-p=youtube] .row > [data-act=auth]').first().click();
+    ok((await cnt()) === before, 'CHAT: sem Client ID não envia chatauth');
+    ok((await page.locator('.chatplat[data-p=youtube] .cfg').innerText()).includes('console.cloud.google.com'), 'CHAT: sem Client ID mostra o passo a passo');
+    await hm({ t: 'chat_settings', youtube: { videoId: '', clientId: '', hasSecret: false, authorized: false, builtin: true }, twitch: { channel: 'meucanal' }, facebook: {}, persist: false, net: true });
+    ok(!(await page.locator('#chat-yt-cid').count()), 'CHAT: com cliente embutido não pede Client ID');
+    await page.locator('.chatplat[data-p=youtube] .row > [data-act=auth]').first().click();
+    ok((await cnt()) === before + 1, 'CHAT: com cliente embutido ENTRAR COM GOOGLE envia chatauth');
 
     const M = (n, p, a, x, extra = {}) => Object.assign({ n, p, a, uk: p + ':' + a, x, ts: 1700000000000 + n * 1000, b: 0 }, extra);
     await hm({ t: 'chat_msgs', seq: 1, dropped: 0, msgs: [

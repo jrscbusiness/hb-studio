@@ -30,3 +30,11 @@ if(HB_BUILD_TESTS)
   target_link_libraries(hb_chat_tests PRIVATE hb_chat GTest::gtest_main)
   gtest_discover_tests(hb_chat_tests)
 endif()
+
+# Optional built-in Google OAuth desktop client (public by design for installed apps). Empty = users bring their own.
+set(HB_GOOGLE_CLIENT_ID "" CACHE STRING "Built-in Google OAuth client id for the YouTube chat (optional)")
+set(HB_GOOGLE_CLIENT_SECRET "" CACHE STRING "Built-in Google OAuth desktop client secret (not confidential for installed apps)")
+if(HB_GOOGLE_CLIENT_ID)
+  set_source_files_properties(src/chat/service.cpp PROPERTIES COMPILE_DEFINITIONS
+    "HB_GOOGLE_CLIENT_ID=\"${HB_GOOGLE_CLIENT_ID}\";HB_GOOGLE_CLIENT_SECRET=\"${HB_GOOGLE_CLIENT_SECRET}\"")
+endif()

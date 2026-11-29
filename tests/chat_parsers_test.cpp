@@ -196,3 +196,12 @@ TEST(ChatInstagram, WebhookPayload) {
     EXPECT_EQ(out[0].platform, Platform::Instagram);
     EXPECT_FALSE(parseInstagramLiveWebhook("{}", 0, out));
 }
+
+TEST(ChatParsersBroadcast, PicksFirstLiveChatId) {
+    std::string id;
+    EXPECT_TRUE(hb::chat::parseYouTubeBroadcastChatId(R"({"items":[{"snippet":{"liveChatId":"CHAT123"}}]})", id));
+    EXPECT_EQ(id, "CHAT123");
+    EXPECT_TRUE(hb::chat::parseYouTubeBroadcastChatId(R"({"items":[]})", id));
+    EXPECT_TRUE(id.empty());
+    EXPECT_FALSE(hb::chat::parseYouTubeBroadcastChatId("nope", id));
+}

@@ -152,7 +152,10 @@ jobs:
       - name: Configure (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "-DFETCHCONTENT_BASE_PATH=$PWD/.deps"
+        env:
+          HB_GOOGLE_CLIENT_ID: ${{ vars.HB_GOOGLE_CLIENT_ID }}
+          HB_GOOGLE_CLIENT_SECRET: ${{ secrets.HB_GOOGLE_CLIENT_SECRET }}
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "-DFETCHCONTENT_BASE_PATH=$PWD/.deps" "-DHB_GOOGLE_CLIENT_ID=$env:HB_GOOGLE_CLIENT_ID" "-DHB_GOOGLE_CLIENT_SECRET=$env:HB_GOOGLE_CLIENT_SECRET"
       - name: Build
         run: cmake --build build --config Release --parallel 4
       - name: Test

@@ -123,3 +123,9 @@ Testes unitários (`tests/chat_*.cpp`, GoogleTest, sem rede real, transportes fa
 - O fluxo OAuth completo no navegador, a renovação após a expiração real do token e o comportamento "app em Teste, 7 dias".
 - Permissões e revisão do app Meta, e o formato real do webhook `live_comments`.
 - Se o `ShellExecute` abre o navegador padrão corretamente e como o WebView2 reage ao tráfego de ~4 mensagens/s.
+
+## Conectar o YouTube uma vez só
+
+- Depois de **ENTRAR COM GOOGLE** a conta fica salva (token criptografado): nas próximas lives é só **CONECTAR**.
+- O **ID do vídeo é opcional**: em branco, o app detecta sozinho a transmissão ativa da conta autorizada.
+- Para dispensar o Client ID a todos os usuários, o dono do projeto cria **uma** credencial OAuth ("App para computador") e a embute no build: variável de repositório `HB_GOOGLE_CLIENT_ID` (e secret `HB_GOOGLE_CLIENT_SECRET`) em GitHub → Settings → Secrets and variables → Actions. Em modo "Teste" o Google só permite os e-mails cadastrados como usuários de teste (e o token expira em ~7 dias); para uso público é preciso a verificação do app pelo Google.
