@@ -127,8 +127,8 @@ void writeCrashReport(const char* title, DWORD code, const void* faultAddr) {
     if (g_dataDir[0] == 0) return;
     char text[6144];
     int n = 0;
-    char where[200];
-    describeAddress(faultAddr, where, sizeof where);
+    char where[200], faultWhere[200];
+    describeAddress(faultAddr, faultWhere, sizeof faultWhere);
     SYSTEMTIME st;
     GetLocalTime(&st);
     n += snprintf(text + n, sizeof text - static_cast<std::size_t>(n),
@@ -141,7 +141,7 @@ void writeCrashReport(const char* title, DWORD code, const void* faultAddr) {
                   "?",
 #endif
                   st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, GetCurrentThreadId(),
-                  static_cast<unsigned long>(code), where);
+                  static_cast<unsigned long>(code), faultWhere);
     void* frames[48] = {nullptr};
     const USHORT count = CaptureStackBackTrace(0, 48, frames, nullptr);
     for (USHORT i = 0; i < count && n < static_cast<int>(sizeof text) - 220; ++i) {
@@ -155,7 +155,7 @@ void writeCrashReport(const char* title, DWORD code, const void* faultAddr) {
     wchar_t logPath[MAX_PATH];
     _snwprintf_s(logPath, MAX_PATH, _TRUNCATE, L"%s\\startup.log", g_dataDir);
     char line[300];
-    const int ln = snprintf(line, sizeof line, "CRASH %s code=0x%08lX fault=%s\r\n", title, static_cast<unsigned long>(code), where);
+    const int ln = snprintf(line, sizeof line, "CRASH %s code=0x%08lX fault=%s\r\n", title, static_cast<unsigned long>(code), faultWhere);
     appendFile(logPath, OPEN_ALWAYS, line, static_cast<std::size_t>(ln));
 }
 
