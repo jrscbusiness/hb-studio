@@ -106,7 +106,7 @@ std::vector<ChatMessage> YouTubeSource::poll(TimePoint now) {
     if (!tokens_.accessToken(now, token, err, needsAuth)) {
         if (needsAuth) {
             nextPollAt_ = now + Millis(5000);
-            setState(SourceState::NeedsAuth, "Autorize o acesso ao YouTube (botão AUTORIZAR)", err);
+            setState(SourceState::NeedsAuth, "Autorize o acesso ao YouTube (botão ENTRAR COM GOOGLE)", err);
         } else {
             fail(now, err, false);
         }

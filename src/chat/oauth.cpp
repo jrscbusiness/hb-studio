@@ -211,7 +211,7 @@ bool GoogleTokenManager::accessToken(TimePoint now, std::string& token, std::str
     std::string refresh;
     if (!secrets_.get(kYouTubeRefreshKey, refresh) || refresh.empty() || cid.empty()) {
         needsAuth = true;
-        error = cid.empty() ? "client id do Google não configurado" : "YouTube não autorizado";
+        error = cid.empty() ? "falta o Client ID do Google: abra CONFIGURAR e siga o passo a passo (só na primeira vez)" : "YouTube não autorizado";
         return false;
     }
     std::string body = "grant_type=refresh_token&refresh_token=" + urlEncode(refresh) + "&client_id=" + urlEncode(cid);
