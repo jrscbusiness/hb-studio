@@ -31,15 +31,35 @@
     $('#upd-install').textContent = dl.phase === 'download' ? 'BAIXANDO… ' + (dl.pct || 0) + '%' : dl.phase === 'verify' ? 'VERIFICANDO…' : 'BAIXAR E INSTALAR';
     $('#upd-later').disabled = busy;
     $('#upd-check').disabled = !!d.checking || busy;
+    // Pop-up on open: shown whenever a newer release exists (not dismissed); one button does everything.
+    const pm = $('#updmodal');
+    if (pm) {
+      const show = avail && (!d.dismissed || busy);
+      pm.classList.toggle('on', !!show);
+      if (avail) {
+        $('#updm-ver').textContent = 'Versão atual ' + (d.current || '?') + ' → nova ' + ((d.release.commit || '').slice(0, 7) || '') + ' · ' + updFmtSize(d.release.size || 0);
+        $('#updm-notes').textContent = d.release.notes || '';
+        $('#updm-notes').style.display = d.release.notes ? '' : 'none';
+      }
+      $('#updm-bar').style.display = busy ? '' : 'none';
+      $('#updm-fill').style.width = (dl.pct || 0) + '%';
+      $('#updm-go').disabled = busy;
+      $('#updm-later').disabled = busy;
+      $('#updm-go').textContent = dl.phase === 'download' ? 'BAIXANDO… ' + (dl.pct || 0) + '%' : dl.phase === 'verify' ? 'VERIFICANDO…' : 'ATUALIZAR AGORA';
+      $('#updm-msg').textContent = d.error || (busy ? '' : 'O HB Studio baixa a atualização, fecha, instala e abre de novo sozinho.');
+    }
   }
   $('#upd-check').onclick = () => send('updcheck');
   $('#upd-install').onclick = () => send('updinstall');
   $('#upd-later').onclick = () => send('updlater');
+  $('#updm-go').onclick = () => send('updinstall');
+  $('#updm-later').onclick = () => send('updlater');
   $('#upd-cancel').onclick = () => send('updcancel');
   $('#upd-auto').onchange = ev => send('updauto', ev.target.checked ? '1' : '0');
   $('#upd-url-save').onclick = () => send('updcfg', $('#upd-url').value.trim());
   $('#upd-url-reset').onclick = () => { $('#upd-url').value = ''; send('updcfg', ''); };
   if (host) {
+    send('updstart');   // check right now (every launch), then render
     send('updget');   // the host decides whether a check is due (at most once per 6 h)
     setInterval(() => send('updget'), 30 * 60 * 1000);   // long sessions: re-ask; the host throttles
   }

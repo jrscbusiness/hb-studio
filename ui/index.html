@@ -1436,6 +1436,14 @@ button.cchip.off{background:var(--surface-2);color:var(--muted);border-color:var
   <label>Nome do preset<input id="nm-input" maxlength="24" placeholder="Ex.: Altar, Púlpito, Louvor" spellcheck="false"></label>
   <div class="sh-foot"><button class="btn sm" id="nm-clear">LIMPAR</button><span style="flex:1"></span><button class="btn sm" id="nm-cancel">CANCELAR</button><button class="btn primary sm" id="nm-ok" style="flex:none">OK</button></div>
 </div></div>
+<div id="updmodal" class="modal"><div class="sheet small" style="width:480px">
+  <div class="sh-head"><div><span class="cap">ATUALIZAÇÃO</span><h2>Nova versão disponível</h2></div></div>
+  <div class="dt" id="updm-ver"></div>
+  <div class="dt" id="updm-notes" style="white-space:pre-wrap;max-height:140px;overflow:auto"></div>
+  <div class="upd-bar" id="updm-bar" style="display:none"><i id="updm-fill"></i></div>
+  <div class="dt" id="updm-msg"></div>
+  <div class="sh-foot"><span style="flex:1"></span><button class="btn sm" id="updm-later">DEPOIS</button><button class="btn primary sm" id="updm-go" style="flex:none">ATUALIZAR AGORA</button></div>
+</div></div>
 <div id="modal5" class="modal"><div class="sheet" style="width:640px">
   <div class="sh-head"><div><span class="cap">Configurações da câmera</span><h2 id="camcfg-title">CAM 1</h2></div><button class="icon" id="camcfg-x">✕</button></div>
   <label>Resolução e taxa de quadros<select id="camcfg-res"><option value="">Automática (padrão da câmera)</option></select></label>
@@ -3800,15 +3808,35 @@ body.cur{cursor:default}
     $('#upd-install').textContent = dl.phase === 'download' ? 'BAIXANDO… ' + (dl.pct || 0) + '%' : dl.phase === 'verify' ? 'VERIFICANDO…' : 'BAIXAR E INSTALAR';
     $('#upd-later').disabled = busy;
     $('#upd-check').disabled = !!d.checking || busy;
+    // Pop-up on open: shown whenever a newer release exists (not dismissed); one button does everything.
+    const pm = $('#updmodal');
+    if (pm) {
+      const show = avail && (!d.dismissed || busy);
+      pm.classList.toggle('on', !!show);
+      if (avail) {
+        $('#updm-ver').textContent = 'Versão atual ' + (d.current || '?') + ' → nova ' + ((d.release.commit || '').slice(0, 7) || '') + ' · ' + updFmtSize(d.release.size || 0);
+        $('#updm-notes').textContent = d.release.notes || '';
+        $('#updm-notes').style.display = d.release.notes ? '' : 'none';
+      }
+      $('#updm-bar').style.display = busy ? '' : 'none';
+      $('#updm-fill').style.width = (dl.pct || 0) + '%';
+      $('#updm-go').disabled = busy;
+      $('#updm-later').disabled = busy;
+      $('#updm-go').textContent = dl.phase === 'download' ? 'BAIXANDO… ' + (dl.pct || 0) + '%' : dl.phase === 'verify' ? 'VERIFICANDO…' : 'ATUALIZAR AGORA';
+      $('#updm-msg').textContent = d.error || (busy ? '' : 'O HB Studio baixa a atualização, fecha, instala e abre de novo sozinho.');
+    }
   }
   $('#upd-check').onclick = () => send('updcheck');
   $('#upd-install').onclick = () => send('updinstall');
   $('#upd-later').onclick = () => send('updlater');
+  $('#updm-go').onclick = () => send('updinstall');
+  $('#updm-later').onclick = () => send('updlater');
   $('#upd-cancel').onclick = () => send('updcancel');
   $('#upd-auto').onchange = ev => send('updauto', ev.target.checked ? '1' : '0');
   $('#upd-url-save').onclick = () => send('updcfg', $('#upd-url').value.trim());
   $('#upd-url-reset').onclick = () => { $('#upd-url').value = ''; send('updcfg', ''); };
   if (host) {
+    send('updstart');   // check right now (every launch), then render
     send('updget');   // the host decides whether a check is due (at most once per 6 h)
     setInterval(() => send('updget'), 30 * 60 * 1000);   // long sessions: re-ask; the host throttles
   }

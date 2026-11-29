@@ -192,7 +192,7 @@ Options parseOptions(const std::string& msg) {
 
 class Setup {
 public:
-    explicit Setup(win::WebViewHost& host, bool uninstall) : host_(host), uninstall_(uninstall) {}
+    explicit Setup(win::WebViewHost& host, bool uninstall, bool update = false) : host_(host), uninstall_(uninstall), update_(update) {}
     ~Setup() { if (worker_.joinable()) worker_.join(); }
 
     void onMessage(const std::string& msg) {
@@ -201,17 +201,13 @@ public:
             host_.postQueued("", std::string("{\"t\":\"mode\",\"mode\":\"") + (uninstall_ ? "uninstall" : "install") +
                                      "\",\"version\":\"" HB_VERSION "\",\"path\":\"" +
                                      win::jsonEscape(win::narrow(installDir())) + "\"}");
+            if (update_ && !uninstall_ && !running_.exchange(true)) {   // --update: no clicks, install straight away
+                Options o;
+                o.desktop = GetFileAttributesW((knownFolder(FOLDERID_PublicDesktop) + L"\\HB Studio.lnk").c_str()) != INVALID_FILE_ATTRIBUTES;
+                begin(o);
+            }
         } else if ((cmd == "install" || cmd == "uninstall") && !running_.exchange(true)) {
-            const Options o = parseOptions(msg);
-            if (worker_.joinable()) worker_.join();
-            worker_ = std::thread([this, o] {
-                CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-                std::wstring err;
-                const bool ok = uninstall_ ? doUninstall(err) : doInstall(o, err);
-                done(ok, err);
-                running_ = false;   // allow "try again" after a failure
-                CoUninitialize();
-            });
+            begin(parseOptions(msg));
         } else if (cmd == "launch") {
             const std::wstring exe = L"\"" + installDir() + L"\\HBStudio.exe\"";
             // Through Explorer so the app starts with the normal (non-elevated) user token.
@@ -223,6 +219,23 @@ public:
     }
 
 private:
+    void begin(const Options& o) {
+        if (worker_.joinable()) worker_.join();
+        worker_ = std::thread([this, o] {
+            CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+            std::wstring err;
+            const bool ok = uninstall_ ? doUninstall(err) : doInstall(o, err);
+            done(ok, err);
+            running_ = false;   // allow "try again" after a failure
+            CoUninitialize();
+            if (ok && update_ && !uninstall_) {   // updated: reopen the app (normal user token, via Explorer) and leave
+                const std::wstring exe = L"\"" + installDir() + L"\\HBStudio.exe\"";
+                ShellExecuteW(nullptr, L"open", L"explorer.exe", exe.c_str(), nullptr, SW_SHOWNORMAL);
+                Sleep(1500);
+                host_.close();
+            }
+        });
+    }
     void step(int i, int total, const std::wstring& label, const char* state = "cur") {
         host_.postQueued("", "{\"t\":\"step\",\"i\":" + std::to_string(i) + ",\"label\":\"" +
                                  win::jsonEscape(win::narrow(label)) + "\",\"pct\":" +
@@ -240,6 +253,11 @@ private:
         int i = 0;
 
         step(i, total, L"Preparando a instalação");
+        if (update_) {   // the running app was asked to close; give it a moment, then make sure the file is free
+            Sleep(2500);
+            runHidden(L"taskkill.exe", L"/F /IM HBStudio.exe");
+            Sleep(700);
+        }
         if (win::windowsBuild() >= 22000) stopFrameServer();
         SHCreateDirectoryExW(nullptr, (dir + L"\\VirtualCamera").c_str(), nullptr);
 
@@ -356,18 +374,20 @@ private:
 
     win::WebViewHost& host_;
     bool uninstall_;
+    bool update_ = false;
     std::atomic<bool> running_{false};
     std::thread worker_;
 };
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
-    bool uninstall = false;
+    bool uninstall = false, update = false;
     std::wstring screenshot;
     {
         int argc = 0;
         LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
         for (int i = 1; argv && i < argc; ++i) {
             if (std::wstring(argv[i]) == L"--uninstall") uninstall = true;
+            if (std::wstring(argv[i]) == L"--update") update = true;
             if (std::wstring(argv[i]) == L"--screenshot" && i + 1 < argc) screenshot = argv[i + 1];
         }
         if (argv) LocalFree(argv);
@@ -379,7 +399,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
 
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     win::WebViewHost host;
-    Setup setup(host, uninstall);
+    Setup setup(host, uninstall, update);
 
     win::WebViewHost::Options opt;
     opt.title = uninstall ? L"Remover o HB Studio" : L"Instalar o HB Studio";

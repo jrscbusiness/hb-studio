@@ -35,3 +35,10 @@ UTF-8 validado, notas sanitizadas), nenhum caminho ou comando vindo da mensagem 
 * Releases publicadas antes deste recurso não têm `.sha256` (mas podem ter `digest`); sem hash, a atualização automática é recusada.
 * A comparação é por igualdade de commit: um build local à frente da `main` também aparecerá como "nova versão".
 * Não validado em Windows real (UAC, diálogo, fechamento limpo, instalação por cima).
+
+## Atualização com um clique (a partir desta versão)
+* **Ao abrir**, o app consulta o GitHub na hora (se a verificação automática estiver ligada) e, havendo versão nova,
+  mostra uma **janela** com ATUALIZAR AGORA / DEPOIS.
+* ATUALIZAR AGORA baixa, confere o SHA-256, fecha o app e abre o instalador em modo `--update`: ele instala sem
+  cliques (o Windows ainda pede a permissão de administrador, UAC) e **reabre o HB Studio já atualizado**.
+* Não há mais a segunda caixa de confirmação nativa; o aviso de que o instalador não é assinado continua valendo.

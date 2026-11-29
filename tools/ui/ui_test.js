@@ -1554,6 +1554,22 @@ const DEVICES = () => ({ t: 'devices', busy: false, list: [{ id: 'obs', name: 'O
     await page.locator('.chatplat[data-p=youtube] .row > [data-act=auth]').first().click();
     ok((await cnt()) === before + 1, 'CHAT: com cliente embutido ENTRAR COM GOOGLE envia chatauth');
 
+    // UPDATE: pop-up on open with one button
+    const upd = (extra = {}) => Object.assign({ t: 'upd_state', current: '0.3.0+aaaaaaa', enabled: true, state: 'available', checking: false, dismissed: false,
+      releaseUrl: '', defaultUrl: '', release: { commit: 'bbbbbbbccc', size: 5242880, notes: 'novidades', hashPublished: true }, download: { phase: 'idle', pct: 0 } }, extra);
+    await hm(upd());
+    ok(await page.locator('#updmodal').isVisible(), 'ATUALIZAÇÃO: janela aparece ao detectar versão nova');
+    await page.locator('#updm-go').click();
+    ok((await sent()).includes('updinstall'), 'ATUALIZAÇÃO: ATUALIZAR AGORA envia updinstall');
+    await page.locator('#updm-later').click();
+    ok((await sent()).includes('updlater'), 'ATUALIZAÇÃO: DEPOIS envia updlater');
+    await hm(upd({ dismissed: true }));
+    ok(!(await page.locator('#updmodal').isVisible()), 'ATUALIZAÇÃO: some depois de DEPOIS');
+    await hm(upd({ dismissed: true, download: { phase: 'download', pct: 40 } }));
+    ok(await page.locator('#updmodal').isVisible() && (await page.innerText('#updm-go')).includes('40%'), 'ATUALIZAÇÃO: mostra o progresso do download');
+    await hm(upd({ state: 'uptodate', release: null }));
+    ok(!(await page.locator('#updmodal').isVisible()), 'ATUALIZAÇÃO: sem versão nova não mostra a janela');
+
     const M = (n, p, a, x, extra = {}) => Object.assign({ n, p, a, uk: p + ':' + a, x, ts: 1700000000000 + n * 1000, b: 0 }, extra);
     await hm({ t: 'chat_msgs', seq: 1, dropped: 0, msgs: [
       M(1, 'youtube', 'Ana', 'olá <b>mundo</b>'), M(2, 'twitch', 'Bia', '!sorteio', { cmd: 1 }),
