@@ -85,8 +85,8 @@ void convertYuy2ToBgra(const std::uint8_t* src, int width, int height, int strid
             put(d, s[0], c);
             put(d + 4, s[2], c);
         }
-        if (width & 1) {   // odd width: one leftover pixel, reusing the last U/V pair
-            put(d, s[0], chromaOf(s[1], s[3]));
+        if (width & 1) {   // odd width: the row ends after Y U (2 bytes): V is not stored, reuse the previous pair's V
+            put(d, s[0], chromaOf(s[1], width > 1 ? s[-1] : 128));
         }
     }
 }
@@ -109,8 +109,8 @@ void convertUyvyToBgra(const std::uint8_t* src, int width, int height, int strid
             put(d, s[1], c);
             put(d + 4, s[3], c);
         }
-        if (width & 1) {
-            put(d, s[1], chromaOf(s[0], s[2]));
+        if (width & 1) {   // odd width: the row ends after U Y (2 bytes): V is not stored, reuse the previous pair's V
+            put(d, s[1], chromaOf(s[0], width > 1 ? s[-2] : 128));
         }
     }
 }

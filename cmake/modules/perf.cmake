@@ -26,3 +26,11 @@ if(HB_BUILD_TESTS)
   endif()
   gtest_discover_tests(hb_perf_tests)
 endif()
+
+# ---- FEATURE: stress ---- integration stress (real-camera emulation: Engine + chroma + overlays + scenes + samplers)
+if(HB_BUILD_TESTS)
+  add_executable(hb_stress_tests tests/stress_camera_preview_test.cpp)
+  target_link_libraries(hb_stress_tests PRIVATE hb_perf hb_chroma hb_overlay hb_multitrack GTest::gtest_main)
+  gtest_discover_tests(hb_stress_tests)
+endif()
+# ---- /FEATURE: stress ----

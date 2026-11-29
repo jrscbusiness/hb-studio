@@ -58,12 +58,22 @@ TEST(Yuy2ToBgra, RespectsStrideLargerThanTightRowSize) {
 
 TEST(Yuy2ToBgra, OddWidthDoesNotOverrunTheBuffer) {
     const int w = 3, h = 1;   // one leftover pixel after the single full pair
-    std::vector<std::uint8_t> src(4, 0);
-    src[0] = 100; src[1] = 128; src[2] = 150; src[3] = 128;
+    std::vector<std::uint8_t> src(static_cast<std::size_t>(w) * 2, 0);   // exact size: ASan flags any read past it
+    src[0] = 100; src[1] = 128; src[2] = 150; src[3] = 128; src[4] = 200; src[5] = 128;
     std::vector<std::uint8_t> dst(static_cast<std::size_t>(w) * h * 4, 0xAA);
-    EXPECT_NO_THROW(convertYuy2ToBgra(src.data(), w, h, 4, dst.data()));
+    EXPECT_NO_THROW(convertYuy2ToBgra(src.data(), w, h, w * 2, dst.data()));
     EXPECT_EQ(dst[3], 255);   // alpha of every written pixel, including the leftover one, is opaque
     EXPECT_EQ(dst[11], 255);
+}
+
+TEST(Yuy2ToBgra, OddWidthSseAndScalarTailsStayInsideExactBuffers) {
+    for (int w : {1, 3, 9, 17, 1281}) {   // 9/17/1281 take the SSE2 loop plus an odd tail
+        std::vector<std::uint8_t> src(static_cast<std::size_t>(w) * 2 * 2, 77);
+        std::vector<std::uint8_t> dst(static_cast<std::size_t>(w) * 4 * 2);
+        convertYuy2ToBgra(src.data(), w, 2, w * 2, dst.data());
+        convertUyvyToBgra(src.data(), w, 2, w * 2, dst.data());
+        EXPECT_EQ(dst.back(), 255);
+    }
 }
 
 TEST(UyvyToBgra, SameColoursAsYuy2WithBytesSwapped) {
