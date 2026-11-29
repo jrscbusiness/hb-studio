@@ -529,7 +529,7 @@ const DEVICES = () => ({ t: 'devices', busy: false, list: [{ id: 'obs', name: 'O
   // CONFIG has many cards now: the tab itself must scroll, and the LAST card must be reachable.
   const cfgScroll = await page.evaluate(() => {
     const v = document.getElementById('v-cfg');
-    const cards = v.querySelectorAll(':scope > .card');
+    const cards = v.querySelectorAll(':scope > .cfg-cols > .card');
     const last = cards[cards.length - 1];
     v.scrollTop = v.scrollHeight;
     const lr = last.getBoundingClientRect(), vr = v.getBoundingClientRect();
