@@ -164,6 +164,7 @@ if(WIN32)
     target_link_libraries(hb_studio PRIVATE hb_diagnostics hb_diagnostics_win)   # FEATURE: diagnostics (cmake/modules/diagnostics*.cmake)
     target_link_libraries(hb_studio PRIVATE hb_perf)   # FEATURE: perf (cmake/modules/perf.cmake)
     target_link_options(hb_studio PRIVATE /MANIFESTUAC:NO)
+    target_link_options(hb_studio PRIVATE "/MAP:$<TARGET_FILE_DIR:hb_studio>/HBStudio.map")   # diagnostic: resolve crash-report offsets (tools/resolve_map.py)
     add_custom_command(TARGET hb_studio POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:hb_studio> "${HB_EMBED_DIR}/HBStudio.exe")
     add_custom_command(TARGET hb_vcam_source POST_BUILD

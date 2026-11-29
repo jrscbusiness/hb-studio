@@ -155,6 +155,12 @@ jobs:
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "-DFETCHCONTENT_BASE_PATH=$PWD/.deps"
       - name: Build
         run: cmake --build build --config Release --parallel 4
+      - name: Resolve crash-report offsets (Windows, diagnostic)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          python tools/resolve_map.py build/Release/HBStudio.map "@tools/crash_rvas.txt"
       - name: Test
         # Parallel for speed. A few tests use fixed temp-directory names, so on any failure the
         # failed tests are re-run serially before the step is allowed to fail.
