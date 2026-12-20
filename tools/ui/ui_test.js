@@ -34,6 +34,7 @@ const DEVICES = () => ({ t: 'devices', busy: false, list: [{ id: 'obs', name: 'O
   await page.addInitScript(() => {
     window.__sent = [];
     window.chrome = { webview: { postMessage: m => window.__sent.push(m), addEventListener: () => {} } };
+    try { localStorage.setItem('hb-mode', 'advanced'); localStorage.setItem('hb-wizard', 'done'); } catch (e) {}   // the tests drive the full UI
   });
   await page.goto('file://' + html);
 
@@ -1576,6 +1577,40 @@ const DEVICES = () => ({ t: 'devices', busy: false, list: [{ id: 'obs', name: 'O
     await page.locator('#aud-refresh').click();
     ok(await page.locator('#aud-refresh').isVisible(), 'ÁUDIO: botão ATUALIZAR DISPOSITIVOS existe');
     await tab('chat');
+
+    // UX: IR AO VIVO, modo simples/avançado, assistente
+    await hm({ t: 'xmit_status', list: [] });   // earlier tests leave a destination publishing
+    await hm({ t: 'xmit_dest', list: [] });
+    await page.locator('#golive-btn').click();
+    ok(await page.locator('#golivemodal').isVisible(), 'IR AO VIVO: abre a verificação');
+    ok(await page.locator('#gl-go').isDisabled(), 'IR AO VIVO: sem destino não deixa iniciar');
+    ok((await page.locator('#gl-items .gl-item.fail').count()) === 1, 'IR AO VIVO: destino ausente aparece como falha');
+    await hm({ t: 'xmit_dest', list: [{ id: 'd1', name: 'YouTube', platform: 'youtube', enabled: true, keySet: true, keyHint: '1234' }] });
+    await page.locator('#gl-cancel').click(); await page.locator('#golive-btn').click();
+    ok(!(await page.locator('#gl-go').isDisabled()), 'IR AO VIVO: com destino pronto libera o botão');
+    await clearSent();
+    await page.locator('#gl-go').click();
+    ok((await sent()).includes('xmitstartall'), 'IR AO VIVO: INICIAR envia xmitstartall');
+    await hm({ t: 'xmit_dest', list: [] });
+    {
+      const f = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      await f.addInitScript(() => { window.__sent = []; window.chrome = { webview: { postMessage: m => window.__sent.push(m), addEventListener: () => {} } }; });
+      await f.goto('file://' + html);
+      await f.waitForTimeout(1300);
+      ok(await f.locator('#wizmodal').isVisible(), 'ASSISTENTE: abre na primeira vez');
+      ok((await f.evaluate(() => document.body.classList.contains('simple'))), 'MODO: o padrão é Simples');
+      ok(!(await f.locator('#tabs button[data-v=plg]').isVisible()), 'MODO SIMPLES: esconde PLUGINS');
+      await f.locator('#wz-next').click();
+      ok((await f.innerText('#wz-title')).includes('câmera'), 'ASSISTENTE: passo da câmera');
+      await f.locator('#wz-skip').click();
+      ok(!(await f.locator('#wizmodal').isVisible()), 'ASSISTENTE: PULAR fecha');
+      await f.reload(); await f.waitForTimeout(1300);
+      ok(!(await f.locator('#wizmodal').isVisible()), 'ASSISTENTE: não volta a abrir depois de concluído');
+      await f.click('#tabs button[data-v=cfg]');
+      await f.locator('#mode-seg button[data-mode=advanced]').click();
+      ok(await f.locator('#tabs button[data-v=plg]').isVisible(), 'MODO AVANÇADO: mostra PLUGINS de volta');
+      await f.close();
+    }
 
     const M = (n, p, a, x, extra = {}) => Object.assign({ n, p, a, uk: p + ':' + a, x, ts: 1700000000000 + n * 1000, b: 0 }, extra);
     await hm({ t: 'chat_msgs', seq: 1, dropped: 0, msgs: [

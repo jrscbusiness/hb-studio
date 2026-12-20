@@ -1,0 +1,32 @@
+/* UX pass: readability, consistent controls, empty states, help tips */
+nav button{padding:8px 10px;letter-spacing:.06em;font-size:11.5px}
+@media (max-width:1500px){.chips .chip:nth-child(3){display:none}.brand b{display:none}}
+.cap{font-size:11.5px;letter-spacing:.12em;color:var(--ink-2)}
+.note{font-size:12.5px;line-height:1.5}
+.card .body.sheet{width:auto;max-width:none;max-height:none;overflow:visible;background:transparent;border:0;border-radius:0;box-shadow:none;padding:12px 16px 16px}
+select,.card select,.sheet select,.strip select,.addfx select,.prm select,.cb-f select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23969696' stroke-width='1.6' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 10px center;background-color:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:9px;padding-right:28px}
+select option{background:var(--surface);color:var(--ink)}
+.empty-hint{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px dashed var(--line-2);border-radius:12px;color:var(--ink-2);font-size:13px;line-height:1.5}
+.empty-hint b{color:var(--ink)}
+.tip{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;border-radius:50%;background:var(--mist);color:var(--blue);font:700 10px/1 var(--mono);cursor:help;position:relative;vertical-align:middle;text-transform:none;letter-spacing:0}
+.tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;z-index:80;left:50%;top:22px;transform:translateX(-50%);width:max-content;max-width:260px;padding:8px 10px;border-radius:9px;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);box-shadow:var(--shadow);font:400 12px/1.45 inherit;text-align:left;white-space:normal}
+/* IR AO VIVO */
+.golive{height:34px;border-radius:999px;border:1px solid var(--blue);background:var(--blue);color:var(--on-accent);padding:0 16px;display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.08em;font-size:11.5px;cursor:pointer}
+.golive i{width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.85}
+.golive:hover{filter:brightness(1.1)}
+.golive.on{background:#B3261E;border-color:#B3261E;animation:glpulse 1.6s ease-in-out infinite}
+@keyframes glpulse{50%{box-shadow:0 0 0 5px rgba(179,38,30,.25)}}
+.gl-items{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.gl-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.gl-ic{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:#1E9E5A}
+.gl-item.warn .gl-ic{background:#D98A00}.gl-item.fail .gl-ic{background:#D64545}
+.gl-item.fail{border-color:#D64545}.gl-item.warn{border-color:#D98A00}
+.gl-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.gl-tx em{font-style:normal;color:var(--ink-2);font-size:12.5px;line-height:1.4}
+.wz-body{display:flex;flex-direction:column;gap:12px;margin:12px 0;font-size:14px;line-height:1.55}
+.wz-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wz-card{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px;border-radius:14px;border:2px solid var(--line-2);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.wz-card em{font-style:normal;color:var(--ink-2);font-size:12.5px;line-height:1.45}
+.wz-card.on{border-color:var(--blue);background:var(--mist)}
+/* Modo Simples: hides advanced tools (nothing is removed) */
+body.simple #tabs button[data-v=tp],body.simple #tabs button[data-v=plg],body.simple #tabs button[data-v=gfx]{display:none}
+body.simple #ai-card,body.simple #cap-card,body.simple #cb-card,body.simple #remote-card,body.simple #dg-card,body.simple #mt-card{display:none}

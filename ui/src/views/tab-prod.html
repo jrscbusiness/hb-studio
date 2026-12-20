@@ -3,12 +3,12 @@
       <div class="stage">
         <div class="monitors">
           <div class="card mon pvw">
-            <div class="top"><div class="tag pvw"><span class="dot"></span>PREVIEW</div><span class="tc" id="pvw-name">—</span></div>
+            <div class="top"><div class="tag pvw"><span class="dot"></span>PREVIEW<span class="tip" tabindex="0" data-tip="Prévia: a câmera que vai entrar no ar em seguida. Só você vê.">?</span></div><span class="tc" id="pvw-name">—</span></div>
             <div class="screen"><canvas id="cv-pvw" width="640" height="360"></canvas>
               <div class="hud"><span>1920×1080</span><span id="pvw-hud">PRÓXIMA</span></div></div>
           </div>
           <div class="card mon pgm">
-            <div class="top"><div class="tag pgm"><span class="dot on"></span>PROGRAM</div>
+            <div class="top"><div class="tag pgm"><span class="dot on"></span>PROGRAM<span class="tip" tabindex="0" data-tip="Programa: o que está no ar agora, para quem assiste e para a gravação.">?</span></div>
               <span class="tc" id="tc">00:00:00:00</span>
               <button class="icon" id="pgm-fs" title="Tela cheia (ou duplo clique na imagem)">⛶</button></div>
             <div class="screen"><canvas id="cv-pgm" width="640" height="360"></canvas>
@@ -24,13 +24,13 @@
           </div>
           <div class="trans">
             <div class="btnrow">
-              <button class="btn" id="b-cut">CUT <kbd>ESPAÇO</kbd></button>
-              <button class="btn primary" id="b-dis">DISSOLVE <kbd>ENTER</kbd></button>
+              <button class="btn" id="b-cut" title="CUT: troca de câmera na hora, sem efeito">CUT <kbd>ESPAÇO</kbd></button>
+              <button class="btn primary" id="b-dis" title="DISSOLVE: troca de câmera com uma mistura suave">DISSOLVE <kbd>ENTER</kbd></button>
             </div>
             <div class="dur"><span class="cap" style="width:62px">Duração</span>
               <div class="seg" id="dur"><button data-ms="250">250</button><button data-ms="500" class="on">500</button><button data-ms="1000">1000</button><button data-ms="2000">2000</button></div>
             </div>
-            <div class="tbarrow"><span class="cap" style="width:62px">T-bar</span><input type="range" id="tbar" min="0" max="1000" step="1" value="0" aria-label="Misturar manualmente entre PREVIEW e PROGRAM"></div>
+            <div class="tbarrow"><span class="cap" style="width:62px">T-bar<span class="tip" tabindex="0" data-tip="Barra de transição: arraste para misturar aos poucos a PREVIEW com o PROGRAM.">?</span></span><input type="range" id="tbar" min="0" max="1000" step="1" value="0" aria-label="Misturar manualmente entre PREVIEW e PROGRAM"></div>
           </div>
         </div>
 

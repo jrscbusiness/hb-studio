@@ -4,21 +4,22 @@
       <b>HB<i> </i>STUDIO</b>
     </div>
     <nav id="tabs">
-      <button data-v="xmit">TRANSMISSÃO</button>
-      <button data-v="gfx">GRÁFICOS</button><!-- FEATURE: overlays -->
-      <button data-v="chat">CHAT</button><!-- FEATURE: chat -->
-      <button class="on" data-v="prod">PRODUÇÃO</button>
-      <button data-v="cam">CÂMERAS</button>
-      <button data-v="tp">TELEPROMPTER</button><!-- FEATURE: teleprompter -->
-      <button data-v="aud">ÁUDIO</button>
-      <button data-v="rec">GRAVAÇÃO</button>
-      <button data-v="plg">PLUGINS</button>
-      <button data-v="cfg">CONFIG<span class="upd-dot" id="upd-dot" hidden title="Há uma versão nova (CONFIG > Atualizações)"></span></button>
+      <button class="on" data-v="prod" title="Trocar de câmera e controlar a transmissão">PRODUÇÃO</button>
+      <button data-v="cam" title="Conectar webcams, placas de captura e câmeras de rede">CÂMERAS</button>
+      <button data-v="aud" title="Microfones, volumes e efeitos de áudio">ÁUDIO</button>
+      <button data-v="xmit" title="Escolher onde transmitir: YouTube, Facebook, Twitch...">TRANSMISSÃO</button>
+      <button data-v="gfx" title="Textos, placares, cronômetros e QR Code sobre o vídeo">GRÁFICOS</button><!-- FEATURE: overlays -->
+      <button data-v="chat" title="Ler o chat das plataformas">CHAT</button><!-- FEATURE: chat -->
+      <button data-v="rec" title="Gravar a transmissão em arquivo">GRAVAÇÃO</button>
+      <button data-v="tp" title="Texto que rola na tela do apresentador">TELEPROMPTER</button><!-- FEATURE: teleprompter -->
+      <button data-v="plg" title="Extensões e efeitos extras">PLUGINS</button>
+      <button data-v="cfg" title="Tema, atualizações, backup e outros ajustes">CONFIG<span class="upd-dot" id="upd-dot" hidden title="Há uma versão nova (CONFIG > Atualizações)"></span></button>
     </nav>
     <div class="chips">
+      <button class="golive" id="golive-btn" title="Verifica se está tudo pronto e inicia a transmissão"><i></i><span>IR AO VIVO</span></button>
       <button class="recbtn" id="rec-btn" title="Gravar a saída Program"><i></i><span>REC</span></button>
-      <div class="chip"><span class="k">Program</span><span class="v" id="c-fps">— fps</span></div>
-      <div class="chip"><span class="k">Perfil</span><span class="v" id="c-tier">—</span></div>
-      <div class="chip"><span class="dot" id="c-vdot"></span><span class="k">Câmera virtual</span><span class="v" id="c-vtxt">OFF</span></div>
+      <div class="chip" title="Quadros por segundo da saída Program (o que vai ao ar)"><span class="k">Program</span><span class="v" id="c-fps">— fps</span></div>
+      <div class="chip" title="Perfil sugerido para o desempenho deste computador"><span class="k">Perfil</span><span class="v" id="c-tier">—</span></div>
+      <div class="chip" title="Câmera virtual: envia o Program para outros programas (Zoom, Meet...)"><span class="dot" id="c-vdot"></span><span class="k">Câmera virtual</span><span class="v" id="c-vtxt">OFF</span></div>
     </div>
   </header>
