@@ -664,7 +664,7 @@ input:checked+.box::after{content:"";width:4px;height:8px;border:solid var(--on-
 @media (max-width:1100px){.ovwrap{grid-template-columns:1fr}}
 /* /FEATURE */
 /* FEATURE: marketplace */
-#v-plg{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:12px;align-content:start}
+#v-plg{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:12px;align-content:start}
 #v-plg>.plgwrap{min-height:0}
 .mk-top{display:flex;gap:12px;align-items:center}
 .mk-top .seg{flex:none;width:280px}
@@ -804,7 +804,8 @@ select option{background:var(--surface);color:var(--ink)}
 .wz-card em{font-style:normal;color:var(--ink-2);font-size:12.5px;line-height:1.45}
 .wz-card.on{border-color:var(--blue);background:var(--mist)}
 /* Modo Simples: hides advanced tools (nothing is removed) */
-body.simple #tabs button[data-v=tp],body.simple #tabs button[data-v=plg],body.simple #tabs button[data-v=gfx]{display:none}
+body.simple #tabs button[data-v=tp],body.simple #tabs button[data-v=gfx],body.simple #plg-card{display:none}
+.plg-back{padding:0 0 10px;grid-column:1 / -1}
 body.simple #ai-card,body.simple #cap-card,body.simple #cb-card,body.simple #remote-card,body.simple #dg-card,body.simple #mt-card{display:none}
 </style>
 </head>
@@ -824,7 +825,6 @@ body.simple #ai-card,body.simple #cap-card,body.simple #cb-card,body.simple #rem
       <button data-v="chat" title="Ler o chat das plataformas">CHAT</button><!-- FEATURE: chat -->
       <button data-v="rec" title="Gravar a transmissão em arquivo">GRAVAÇÃO</button>
       <button data-v="tp" title="Texto que rola na tela do apresentador">TELEPROMPTER</button><!-- FEATURE: teleprompter -->
-      <button data-v="plg" title="Extensões e efeitos extras">PLUGINS</button>
       <button data-v="cfg" title="Tema, atualizações, backup e outros ajustes">CONFIG<span class="upd-dot" id="upd-dot" hidden title="Há uma versão nova (CONFIG > Atualizações)"></span></button>
     </nav>
     <div class="chips">
@@ -1187,6 +1187,7 @@ body.simple #ai-card,body.simple #cap-card,body.simple #cb-card,body.simple #rem
 
     <!-- ===================== PLUGINS ===================== -->
     <section class="view" id="v-plg">
+      <div class="plg-back"><button class="btn sm" id="plg-back">← VOLTAR À CONFIG</button></div>
       <!-- FEATURE: marketplace -->
       <div class="mk-top"><div class="seg" id="plg-seg"><button data-s="inst" class="on">INSTALADOS</button><button data-s="mkt">MARKETPLACE</button></div>
         <span class="note" id="mk-top-note" style="display:none">Extensões da comunidade. Instalar sempre passa pela tela de revisão e consentimento.</span></div>
@@ -1260,9 +1261,10 @@ body.simple #ai-card,body.simple #cap-card,body.simple #cb-card,body.simple #rem
           <div class="row"><span class="k">Fontes recomendadas / máximo</span><span class="v" id="g-src">—</span></div>
         </div></div>
       <!-- FEATURE: marketplace -->
-      <div class="card"><h3><span class="cap">Marketplace de plugins</span></h3>
+      <div class="card" id="plg-card"><h3><span class="cap">Plugins e marketplace</span></h3>
         <div class="body">
-          <p class="note" style="margin-bottom:8px">Endereço (https) do catálogo <span class="mono">index.json</span>. O padrão é o catálogo público do projeto no GitHub. <b>Só use catálogos de quem você confia</b>: o catálogo decide o que aparece, mas a instalação sempre pede a sua confirmação.</p>
+          <div class="row" style="padding-top:0"><span class="k">Instalar e gerenciar plugins</span><span class="v"><button class="btn sm primary" id="plg-open">ABRIR PLUGINS</button></span></div>
+          <p class="note" style="margin:8px 0">Endereço (https) do catálogo <span class="mono">index.json</span>. O padrão é o catálogo público do projeto no GitHub. <b>Só use catálogos de quem você confia</b>: o catálogo decide o que aparece, mas a instalação sempre pede a sua confirmação.</p>
           <div class="mk-cfg"><input type="text" id="mk-url" aria-label="Endereço do catálogo" spellcheck="false"><button class="btn sm" id="mk-url-save" style="flex:none">SALVAR</button><button class="btn sm" id="mk-url-reset" style="flex:none">PADRÃO</button></div>
         </div></div>
       <!-- /FEATURE: marketplace -->
@@ -1865,12 +1867,15 @@ body.cur{cursor:default}
   tbarEl.addEventListener('pointerdown', () => { tbarDown = true; });
   addEventListener('pointerup', () => { tbarDown = false; });
   tbarEl.addEventListener('input', () => send('tbar', (+tbarEl.value / 1000).toFixed(4)));
-  $$('#tabs button').forEach(b => b.addEventListener('click', () => {
+  // showView: switches the visible view. PLUGINS has no tab of its own: it opens from CONFIG and keeps CONFIG highlighted.
+  function showView(v) {
+    const navV = v === 'plg' ? 'cfg' : v, b = document.querySelector('#tabs button[data-v=' + navV + ']');
     $$('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-    $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
-    send('tab', b.dataset.v);   // FEATURE: perf - the host lowers monitor/tile rates on tabs that do not show them
-    try { b.scrollIntoView({block: 'nearest', inline: 'nearest'}); } catch (e) {}   // nav scrolls when the 10 tabs don't fit
-  }));
+    $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+    send('tab', v);   // FEATURE: perf - the host lowers monitor/tile rates on tabs that do not show them
+    try { if (b) b.scrollIntoView({block: 'nearest', inline: 'nearest'}); } catch (e) {}   // nav scrolls if the tabs don't fit
+  }
+  $$('#tabs button').forEach(b => b.addEventListener('click', () => showView(b.dataset.v)));
   addEventListener('keydown', e => {
     if (e.repeat) return;
     if (document.querySelector('.modal.on') || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) {
@@ -2237,7 +2242,8 @@ body.cur{cursor:default}
   $('#rv-ok').onclick = () => { if (reviewToken) send('pluginconfirm', reviewToken); reviewToken = null; closeModals(); };
   const cancelReview = () => { if (reviewToken) send('plugincancel', reviewToken); reviewToken = null; closeModals(); };
   $('#rv-cancel').onclick = $('#rv-x').onclick = cancelReview;
-  $$('#tabs button').forEach(b => b.addEventListener('click', () => { if (b.dataset.v === 'plg') renderPlugins(); }));
+  $('#plg-open').onclick = () => { showView('plg'); renderPlugins(); };
+  $('#plg-back').onclick = () => showView('cfg');
 
   // remember the chosen transition time between runs
   try { const d = +localStorage.getItem('hb.duration'); if ([250, 500, 1000, 2000].includes(d)) { duration = d; $$('#dur button').forEach(x => x.classList.toggle('on', +x.dataset.ms === d)); } } catch (e) {}

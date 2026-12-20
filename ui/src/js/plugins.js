@@ -57,7 +57,8 @@
   $('#rv-ok').onclick = () => { if (reviewToken) send('pluginconfirm', reviewToken); reviewToken = null; closeModals(); };
   const cancelReview = () => { if (reviewToken) send('plugincancel', reviewToken); reviewToken = null; closeModals(); };
   $('#rv-cancel').onclick = $('#rv-x').onclick = cancelReview;
-  $$('#tabs button').forEach(b => b.addEventListener('click', () => { if (b.dataset.v === 'plg') renderPlugins(); }));
+  $('#plg-open').onclick = () => { showView('plg'); renderPlugins(); };
+  $('#plg-back').onclick = () => showView('cfg');
 
   // remember the chosen transition time between runs
   try { const d = +localStorage.getItem('hb.duration'); if ([250, 500, 1000, 2000].includes(d)) { duration = d; $$('#dur button').forEach(x => x.classList.toggle('on', +x.dataset.ms === d)); } } catch (e) {}

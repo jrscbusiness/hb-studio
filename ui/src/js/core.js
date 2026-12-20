@@ -73,12 +73,15 @@
   tbarEl.addEventListener('pointerdown', () => { tbarDown = true; });
   addEventListener('pointerup', () => { tbarDown = false; });
   tbarEl.addEventListener('input', () => send('tbar', (+tbarEl.value / 1000).toFixed(4)));
-  $$('#tabs button').forEach(b => b.addEventListener('click', () => {
+  // showView: switches the visible view. PLUGINS has no tab of its own: it opens from CONFIG and keeps CONFIG highlighted.
+  function showView(v) {
+    const navV = v === 'plg' ? 'cfg' : v, b = document.querySelector('#tabs button[data-v=' + navV + ']');
     $$('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-    $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
-    send('tab', b.dataset.v);   // FEATURE: perf - the host lowers monitor/tile rates on tabs that do not show them
-    try { b.scrollIntoView({block: 'nearest', inline: 'nearest'}); } catch (e) {}   // nav scrolls when the 10 tabs don't fit
-  }));
+    $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+    send('tab', v);   // FEATURE: perf - the host lowers monitor/tile rates on tabs that do not show them
+    try { if (b) b.scrollIntoView({block: 'nearest', inline: 'nearest'}); } catch (e) {}   // nav scrolls if the tabs don't fit
+  }
+  $$('#tabs button').forEach(b => b.addEventListener('click', () => showView(b.dataset.v)));
   addEventListener('keydown', e => {
     if (e.repeat) return;
     if (document.querySelector('.modal.on') || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) {

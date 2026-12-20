@@ -28,5 +28,6 @@ select option{background:var(--surface);color:var(--ink)}
 .wz-card em{font-style:normal;color:var(--ink-2);font-size:12.5px;line-height:1.45}
 .wz-card.on{border-color:var(--blue);background:var(--mist)}
 /* Modo Simples: hides advanced tools (nothing is removed) */
-body.simple #tabs button[data-v=tp],body.simple #tabs button[data-v=plg],body.simple #tabs button[data-v=gfx]{display:none}
+body.simple #tabs button[data-v=tp],body.simple #tabs button[data-v=gfx],body.simple #plg-card{display:none}
+.plg-back{padding:0 0 10px;grid-column:1 / -1}
 body.simple #ai-card,body.simple #cap-card,body.simple #cb-card,body.simple #remote-card,body.simple #dg-card,body.simple #mt-card{display:none}

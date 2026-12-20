@@ -57,7 +57,11 @@ const DEVICES = () => ({ t: 'devices', busy: false, list: [{ id: 'obs', name: 'O
     await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up();
     await page.waitForTimeout(40);
   };
-  const tab = async v => { await page.click(`#tabs button[data-v=${v}]`); await page.waitForTimeout(100); };
+  const tab = async v => {
+    if (v === 'plg') { await page.click('#tabs button[data-v=cfg]'); await page.click('#plg-open'); }   // PLUGINS lives inside CONFIG
+    else await page.click(`#tabs button[data-v=${v}]`);
+    await page.waitForTimeout(100);
+  };
 
   console.log('\n[1] PRODUÇÃO - switcher');
   await clearSent();
@@ -1095,7 +1099,7 @@ const DEVICES = () => ({ t: 'devices', busy: false, list: [{ id: 'obs', name: 'O
   const capMsg = m => page.evaluate(x => window.__hbMessage(x), m);
   await capMsg(CAP());
   ok(await page.locator('#cap-card').isVisible(), 'Legendas: o cartão aparece na aba CONFIG (sem nova aba no cabeçalho)');
-  ok((await page.locator('#tabs button').count()) === (await page.locator('.view').count()), 'Legendas: nenhuma aba nova foi adicionada');
+  ok((await page.locator('#tabs button').count()) + 1 === (await page.locator('.view').count()), 'Legendas: nenhuma aba nova foi adicionada');   // the only view without a tab is PLUGINS (opened from CONFIG)
   ok((await page.textContent('#cap-toggle')) === 'LIGAR' && (await page.textContent('#cap-status')) === 'Desligado', 'Legendas: começa desligado');
   ok((await page.locator('#cap-lang option').count()) === 7 && (await page.inputValue('#cap-lang')) === 'pt', 'Legendas: 7 idiomas, português é o padrão');
   await clearSent();
@@ -1599,16 +1603,20 @@ const DEVICES = () => ({ t: 'devices', busy: false, list: [{ id: 'obs', name: 'O
       await f.waitForTimeout(1300);
       ok(await f.locator('#wizmodal').isVisible(), 'ASSISTENTE: abre na primeira vez');
       ok((await f.evaluate(() => document.body.classList.contains('simple'))), 'MODO: o padrão é Simples');
-      ok(!(await f.locator('#tabs button[data-v=plg]').isVisible()), 'MODO SIMPLES: esconde PLUGINS');
-      await f.locator('#wz-next').click();
+            await f.locator('#wz-next').click();
       ok((await f.innerText('#wz-title')).includes('câmera'), 'ASSISTENTE: passo da câmera');
       await f.locator('#wz-skip').click();
       ok(!(await f.locator('#wizmodal').isVisible()), 'ASSISTENTE: PULAR fecha');
       await f.reload(); await f.waitForTimeout(1300);
       ok(!(await f.locator('#wizmodal').isVisible()), 'ASSISTENTE: não volta a abrir depois de concluído');
       await f.click('#tabs button[data-v=cfg]');
+      ok(!(await f.locator('#plg-card').isVisible()), 'MODO SIMPLES: esconde PLUGINS');
       await f.locator('#mode-seg button[data-mode=advanced]').click();
-      ok(await f.locator('#tabs button[data-v=plg]').isVisible(), 'MODO AVANÇADO: mostra PLUGINS de volta');
+      ok(await f.locator('#plg-card').isVisible(), 'MODO AVANÇADO: mostra PLUGINS de volta');
+      await f.locator('#plg-open').click();
+      ok(await f.locator('#v-plg').isVisible(), 'PLUGINS: abre de dentro da CONFIG');
+      await f.locator('#plg-back').click();
+      ok(await f.locator('#v-cfg').isVisible(), 'PLUGINS: VOLTAR À CONFIG');
       await f.close();
     }
 
