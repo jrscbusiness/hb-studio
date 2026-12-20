@@ -611,3 +611,33 @@ TEST(AudioEngineBench, CpuCostPerStrip) {
         EXPECT_LT(us, 5000.0);  // 50 % of real time: only a sanity bound (sanitizer builds are much slower)
     }
 }
+
+// The device list used to stay empty forever: nothing listed the sound cards at start-up.
+TEST(AudioEngineDevices, AutoRefreshListsCardsAtStartAndWhenPlugged) {
+    auto plugged = std::make_shared<std::atomic<int>>(1);
+    EngineOptions o;
+    o.autoRefreshDevices = true;
+    o.lister = [plugged](Backend, std::string&) {
+        std::vector<DeviceInfo> v;
+        for (int i = 0; i < plugged->load(); ++i) {
+            DeviceInfo d;
+            d.kind = DeviceKind::Capture;
+            d.id = "cap:null:n" + std::to_string(i);
+            d.name = "Placa " + std::to_string(i);
+            v.push_back(d);
+        }
+        return v;
+    };
+    AudioEngine engine(std::move(o));
+    EXPECT_TRUE(engine.snapshot().devices.empty());   // nothing before the engine runs
+    engine.start();
+    auto waitFor = [&](std::size_t n) {
+        for (int i = 0; i < 100 && engine.snapshot().devices.size() != n; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        return engine.snapshot().devices.size() == n;
+    };
+    EXPECT_TRUE(waitFor(1)) << "start-up listing";
+    plugged->store(2);
+    engine.refreshDevices();   // same effect as the 4 s poll, without waiting for it
+    EXPECT_TRUE(waitFor(2));
+    engine.stop();
+}

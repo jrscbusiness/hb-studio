@@ -460,7 +460,9 @@ input:checked+.box::after{content:"";width:4px;height:8px;border:solid var(--on-
 @media (max-height:760px){.keys .key{height:38px}.tiles{gap:8px}}
 
 /* ---------- ÁUDIO ---------- */
-.audwrap{display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;overflow:auto;padding:2px;min-height:0}
+.audbar{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.audbar .note{margin:0;flex:1}
+.audwrap{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:14px;overflow:auto;padding:2px;min-height:0}
 .strips{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;align-items:stretch}
 .strip{flex:none;width:136px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:10px;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:.12s}
 .strip:hover{border-color:var(--blue-2)}
@@ -1078,6 +1080,7 @@ button.cchip.off{background:var(--surface-2);color:var(--muted);border-color:var
     <!-- ===================== ÁUDIO ===================== -->
     <section class="view" id="v-aud">
       <div class="audwrap">
+        <div class="audbar"><span class="note" id="aud-devnote"></span><button class="btn sm" id="aud-refresh">ATUALIZAR DISPOSITIVOS</button></div>
         <div class="strips" id="strips"></div>
         <div class="card"><h3><span class="cap" id="fx-title">Canal selecionado</span></h3>
           <div class="body">
@@ -2590,8 +2593,16 @@ body.cur{cursor:default}
     if (st.input.kind === 'device' && !dv.some(d => d.id === st.input.id)) h += `<option value="device|${esc(st.input.id)}" selected>${esc(st.input.name || st.input.id)} (ausente)</option>`;
     return h;
   }
+  function audDevNote(d) {
+    const n = (d.devices || []).filter(x => x.kind === 'capture').length;
+    $('#aud-devnote').textContent = n ? n + (n === 1 ? ' entrada de áudio encontrada.' : ' entradas de áudio encontradas.') + ' Placas conectadas depois aparecem sozinhas em alguns segundos.'
+      : 'Nenhuma entrada de áudio encontrada. Conecte a placa e clique em ATUALIZAR. Se ela já está conectada: Windows → Configurações → Privacidade e segurança → Microfone → ligue “Permitir que aplicativos da área de trabalho acessem o microfone”.';
+  }
+  $('#aud-refresh').onclick = () => A('refresh');
+  document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { if (b.dataset.v === 'aud') A('refresh'); }));
   function renderAudio(d) {
     aud = d;
+    audDevNote(d);
     const box = $('#strips'); box.innerHTML = ''; audEls.length = 0;
     d.strips.forEach((st, i) => {
       const e = document.createElement('div'); e.className = 'strip' + (i === audSel ? ' sel' : ''); e.dataset.i = i;

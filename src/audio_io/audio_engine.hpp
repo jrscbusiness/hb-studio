@@ -42,6 +42,7 @@ struct EngineOptions {
     bool streamSupervisors = true;          // false: runMaintenance() ticks the streams
     int captureTargetMs = 40;               // latency budget of each capture (drift compensator target)
     int monitorLatencyMs = 40;
+    bool autoRefreshDevices = false;        // maintenance thread re-lists devices at start and every 4 s (hot-plug)
 };
 
 struct EffectSnapshot {

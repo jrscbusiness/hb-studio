@@ -1,5 +1,7 @@
 /* ---------- ÁUDIO ---------- */
-.audwrap{display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;overflow:auto;padding:2px;min-height:0}
+.audbar{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.audbar .note{margin:0;flex:1}
+.audwrap{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:14px;overflow:auto;padding:2px;min-height:0}
 .strips{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;align-items:stretch}
 .strip{flex:none;width:136px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:10px;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:.12s}
 .strip:hover{border-color:var(--blue-2)}

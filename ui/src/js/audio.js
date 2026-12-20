@@ -20,8 +20,16 @@
     if (st.input.kind === 'device' && !dv.some(d => d.id === st.input.id)) h += `<option value="device|${esc(st.input.id)}" selected>${esc(st.input.name || st.input.id)} (ausente)</option>`;
     return h;
   }
+  function audDevNote(d) {
+    const n = (d.devices || []).filter(x => x.kind === 'capture').length;
+    $('#aud-devnote').textContent = n ? n + (n === 1 ? ' entrada de áudio encontrada.' : ' entradas de áudio encontradas.') + ' Placas conectadas depois aparecem sozinhas em alguns segundos.'
+      : 'Nenhuma entrada de áudio encontrada. Conecte a placa e clique em ATUALIZAR. Se ela já está conectada: Windows → Configurações → Privacidade e segurança → Microfone → ligue “Permitir que aplicativos da área de trabalho acessem o microfone”.';
+  }
+  $('#aud-refresh').onclick = () => A('refresh');
+  document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { if (b.dataset.v === 'aud') A('refresh'); }));
   function renderAudio(d) {
     aud = d;
+    audDevNote(d);
     const box = $('#strips'); box.innerHTML = ''; audEls.length = 0;
     d.strips.forEach((st, i) => {
       const e = document.createElement('div'); e.className = 'strip' + (i === audSel ? ' sel' : ''); e.dataset.i = i;

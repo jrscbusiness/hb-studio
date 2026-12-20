@@ -74,7 +74,7 @@ MediaService::MediaService(video::ProgramOutput& program, core::EventBus* bus, c
 #ifdef _WIN32
               rec::registerWindowsWriters(),
 #endif
-              std::move(opts))) {
+              (opts.lister ? void() : void(opts.autoRefreshDevices = true), std::move(opts)))) {
     rs_.folder = defaultFolder_;
     iso_ = std::make_unique<IsoService>(audio_, program_, bus_, log_, dataDir_);   // FEATURE: multitrack
 }

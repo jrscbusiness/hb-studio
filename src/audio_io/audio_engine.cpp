@@ -253,10 +253,24 @@ void AudioEngine::stop() {
 }
 
 void AudioEngine::Impl::maintLoop() {
+    auto nextEnum = Clock::now();   // first listing right away
     for (;;) {
         {
             std::unique_lock lock(wakeMutex);
             if (wake.wait_for(lock, std::chrono::milliseconds(50), [&] { return stopFlag.load(); })) return;
+        }
+        if (opt.autoRefreshDevices && Clock::now() >= nextEnum) {   // sound cards appear/disappear (USB): keep the list current
+            try {
+                const std::string before = enumerator.toJson();
+                const bool ok = enumerator.refresh();
+                if (!ok) {
+                    std::lock_guard el(errMutex);
+                    lastError = enumerator.lastError();
+                }
+                if (enumerator.toJson() != before) version.fetch_add(1);
+            } catch (...) {
+            }
+            nextEnum = Clock::now() + std::chrono::seconds(4);
         }
         try {
             maintenanceStep(*this);

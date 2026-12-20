@@ -1570,6 +1570,13 @@ const DEVICES = () => ({ t: 'devices', busy: false, list: [{ id: 'obs', name: 'O
     await hm(upd({ state: 'uptodate', release: null }));
     ok(!(await page.locator('#updmodal').isVisible()), 'ATUALIZAÇÃO: sem versão nova não mostra a janela');
 
+    // ÁUDIO: lista de dispositivos
+    await tab('aud');
+    ok((await sent()).includes('aud|refresh'), 'ÁUDIO: abrir a aba pede a lista de dispositivos');
+    await page.locator('#aud-refresh').click();
+    ok(await page.locator('#aud-refresh').isVisible(), 'ÁUDIO: botão ATUALIZAR DISPOSITIVOS existe');
+    await tab('chat');
+
     const M = (n, p, a, x, extra = {}) => Object.assign({ n, p, a, uk: p + ':' + a, x, ts: 1700000000000 + n * 1000, b: 0 }, extra);
     await hm({ t: 'chat_msgs', seq: 1, dropped: 0, msgs: [
       M(1, 'youtube', 'Ana', 'olá <b>mundo</b>'), M(2, 'twitch', 'Bia', '!sorteio', { cmd: 1 }),
