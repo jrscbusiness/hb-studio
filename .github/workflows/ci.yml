@@ -160,6 +160,10 @@ jobs:
           if ($env:HB_GOOGLE_CLIENT_ID) { $a += "-DHB_GOOGLE_CLIENT_ID=$env:HB_GOOGLE_CLIENT_ID" }   # empty = keep the id committed in chat.cmake
           if ($env:HB_GOOGLE_CLIENT_SECRET) { $a += "-DHB_GOOGLE_CLIENT_SECRET=$env:HB_GOOGLE_CLIENT_SECRET" }
           cmake @a
+          # Reports (without revealing it) whether the Google secret reached this build: shows up as a check annotation.
+          $n = if ($env:HB_GOOGLE_CLIENT_SECRET) { $env:HB_GOOGLE_CLIENT_SECRET.Length } else { 0 }
+          if ($n -gt 0) { Write-Host "::notice title=google-secret::HB_GOOGLE_CLIENT_SECRET present ($n chars)" }
+          else { Write-Host "::warning title=google-secret::HB_GOOGLE_CLIENT_SECRET is EMPTY: YouTube login will fail at the last step" }
       - name: Build
         run: cmake --build build --config Release --parallel 4
       - name: Test
