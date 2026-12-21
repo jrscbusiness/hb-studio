@@ -31,8 +31,9 @@ if(HB_BUILD_TESTS)
   gtest_discover_tests(hb_chat_tests)
 endif()
 
-# Optional built-in Google OAuth desktop client (public by design for installed apps). Empty = users bring their own.
-set(HB_GOOGLE_CLIENT_ID "" CACHE STRING "Built-in Google OAuth client id for the YouTube chat (optional)")
+# Built-in Google OAuth desktop client id (public by design for installed apps). The client SECRET is never committed:
+# CI passes it from the GitHub secret HB_GOOGLE_CLIENT_SECRET. Set the id to "" to make users bring their own.
+set(HB_GOOGLE_CLIENT_ID "115542143323-cjp9hdr3n4lr27dbds7j981f4jdp2fgr.apps.googleusercontent.com" CACHE STRING "Built-in Google OAuth client id for the YouTube chat (optional)")
 set(HB_GOOGLE_CLIENT_SECRET "" CACHE STRING "Built-in Google OAuth desktop client secret (not confidential for installed apps)")
 if(HB_GOOGLE_CLIENT_ID)
   set_source_files_properties(src/chat/service.cpp PROPERTIES COMPILE_DEFINITIONS

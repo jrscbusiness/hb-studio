@@ -138,6 +138,8 @@ TEST(ChatService, SaveRejectsInvalidValuesWithoutCrashing) {
 
 TEST(ChatService, AuthWithoutClientIdExplains) {
     Rig r;
+    // A build with a built-in Google client (HB_GOOGLE_CLIENT_ID) really starts the sign-in: that path is not testable here.
+    if (r.svc->settingsJson().find("\"builtin\":true") != std::string::npos) GTEST_SKIP() << "built-in Google client present";
     EXPECT_TRUE(r.svc->handleCommand("chatauth|youtube"));
     ASSERT_FALSE(r.toasts.empty());
     EXPECT_NE(r.toasts.back().find("Client ID"), std::string::npos);
